@@ -274,6 +274,18 @@ GROUP BY 1, 2, 3;
 
 Struktur yang menyimpan hasil, seperti *summary table* dan *materialized view*, memerlukan ruang penyimpanan dan pembaruan berkala, tetapi cepat dibaca. Sebaliknya, *view* tidak memerlukan ruang penyimpanan dan selalu mengikuti data terbaru, tetapi kueri sumbernya dijalankan setiap kali *view* diakses.
 
+### Strategi Pembaruan Hasil Agregasi
+
+Ketika data pada tabel sumber berubah, hasil agregasi yang tersimpan perlu diperbarui agar tetap sesuai dengan data terbaru. Materi perkuliahan membedakan tiga strategi pembaruan (*refresh*) berdasarkan cara, waktu, dan jumlah data yang diproses ulang.
+
+| Strategi | Cara kerja | Contoh dalam studi kasus |
+| --- | --- | --- |
+| *Full refresh* | Menghitung ulang seluruh hasil agregasi dari tabel sumber, lalu mengganti hasil yang tersimpan | Membangun ulang `summary_nilai_prodi` setiap akhir semester |
+| *Incremental refresh* | Memproses hanya perubahan data yang relevan tanpa menghitung ulang seluruh data jika memungkinkan | Memperbarui agregasi semester yang menerima nilai mahasiswa baru |
+| *Automated refresh* | Menjalankan pembaruan secara otomatis melalui jadwal atau mekanisme yang dikelola basis data | *Scheduled query* BigQuery, atau pembaruan otomatis pada *materialized view* |
+
+*Full refresh* paling sederhana dan cocok untuk tabel ringkasan kecil. *Incremental refresh* lebih hemat ketika data historis jarang berubah dan hanya semester berjalan yang bertambah. *Automated refresh* mengurangi risiko lupa menjalankan pembaruan, yang dapat membuat dasbor menampilkan data lama.
+
 ### Pengukuran Hasil Optimasi
 
 BigQuery menampilkan *bytes processed* (dasar perhitungan biaya *on-demand*), *execution time*, dan *slot time* pada tab *Execution details*. Untuk membandingkan kueri sebelum dan sesudah optimasi, kedua kueri dijalankan pada data yang sama dengan *query cache* dinonaktifkan, kemudian hasilnya dipastikan identik.
@@ -330,6 +342,21 @@ Kimball merencanakan *conformed dimension* dengan *enterprise bus matrix* sebaga
 | Pembayaran UKT (fact\_pembayaran) | ✓ | ✓ | ✓ |  |  |
 
 Dimensi yang dicentang pada beberapa baris, seperti `dim_mahasiswa` dan `dim_semester`, digunakan bersama oleh beberapa proses bisnis. Dimensi bersama inilah yang memungkinkan pertanyaan tentang nilai dan beasiswa pada awal artikel dijawab melalui *drill-across*.
+
+### Kapan *Data Mart* Tambahan Diperlukan
+
+Pembuatan *data mart* tambahan merupakan keputusan desain, bukan tahap wajib dalam setiap arsitektur DW. Materi perkuliahan memberikan panduan berikut.
+
+| Kondisi | *Data mart* tambahan |
+| --- | --- |
+| Struktur fakta dan dimensi yang ada sudah memenuhi kebutuhan BI | Tidak diperlukan |
+| BI membutuhkan *grain* yang berbeda | Dapat dipertimbangkan |
+| Analisis melibatkan beberapa proses bisnis dengan pengolahan yang kompleks | Dapat dipertimbangkan |
+| Perhitungan dan transformasi yang sama dilakukan berulang kali | Dapat dipertimbangkan |
+| Kueri analitik tertentu perlu dioptimalkan | Dapat dipertimbangkan |
+| Data perlu disajikan dengan cakupan dan hak akses khusus | Dapat dipertimbangkan |
+
+Dalam studi kasus ini, dasbor kinerja akademik membutuhkan *grain* per program studi per semester, berbeda dari *grain* `fact_nilai` yang per mahasiswa per mata kuliah. Dasbor itu juga dibuka berulang kali dengan perhitungan yang sama. Kedua kondisi tersebut menjadi alasan untuk membuat *data mart* akademik yang dibahas pada bagian berikutnya.
 
 ### Penerjemahan Kebutuhan BI ke Desain
 
